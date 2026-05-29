@@ -320,6 +320,20 @@ def courses(term: TermOption = None, config: ConfigPath = None, json: JsonFlag =
     _run(json, action)
 
 
+@app.command("sync")
+def sync_all(
+    out: Path = typer.Option(..., "--out", help="Output directory for a read-only workspace snapshot."),
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Create a read-only local snapshot of Lexue courses for AutoBit."""
+
+    def action():
+        return LexueService(_config(config)).sync_all(out=out)
+
+    _run(json, action)
+
+
 @probe_app.command("all")
 def probe_all(config: ConfigPath = None, json: JsonFlag = False):
     """Probe known read-only endpoints."""
@@ -511,13 +525,21 @@ def lexue_download_assignment(
     course: str = typer.Option(..., "--course", help="Lexue course id."),
     url: str = typer.Option(..., "--url", help="Lexue assignment URL."),
     out: Path = typer.Option(..., "--out", help="Output directory."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Plan the work without writing downloads."),
+    skip_existing: bool = typer.Option(True, "--skip-existing/--overwrite", help="Skip files that already exist."),
     config: ConfigPath = None,
     json: JsonFlag = False,
 ):
     """Download files linked from one Lexue assignment page without submitting anything."""
 
     def action():
-        return LexueService(_config(config)).download_assignment(course_id=course, url=url, out=out)
+        return LexueService(_config(config)).download_assignment(
+            course_id=course,
+            url=url,
+            out=out,
+            dry_run=dry_run,
+            skip_existing=skip_existing,
+        )
 
     _run(json, action)
 
@@ -527,13 +549,21 @@ def lexue_download_folder(
     course: str = typer.Option(..., "--course", help="Lexue course id."),
     url: str = typer.Option(..., "--url", help="Lexue folder or resource URL."),
     out: Path = typer.Option(..., "--out", help="Output directory."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Plan the work without writing downloads."),
+    skip_existing: bool = typer.Option(True, "--skip-existing/--overwrite", help="Skip files that already exist."),
     config: ConfigPath = None,
     json: JsonFlag = False,
 ):
     """Expand one Lexue folder/resource page and download its direct files."""
 
     def action():
-        return LexueService(_config(config)).download_folder(course_id=course, url=url, out=out)
+        return LexueService(_config(config)).download_folder(
+            course_id=course,
+            url=url,
+            out=out,
+            dry_run=dry_run,
+            skip_existing=skip_existing,
+        )
 
     _run(json, action)
 
@@ -542,13 +572,20 @@ def lexue_download_folder(
 def lexue_download_course(
     course: str = typer.Option(..., "--course", help="Lexue course id."),
     out: Path = typer.Option(..., "--out", help="Output directory."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Plan the work without writing downloads."),
+    skip_existing: bool = typer.Option(True, "--skip-existing/--overwrite", help="Skip files that already exist."),
     config: ConfigPath = None,
     json: JsonFlag = False,
 ):
     """Download all direct files discoverable from one Lexue course page."""
 
     def action():
-        return LexueService(_config(config)).download_course(course_id=course, out=out)
+        return LexueService(_config(config)).download_course(
+            course_id=course,
+            out=out,
+            dry_run=dry_run,
+            skip_existing=skip_existing,
+        )
 
     _run(json, action)
 

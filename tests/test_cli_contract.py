@@ -117,6 +117,22 @@ def test_lexue_inspect_accepts_course_option():
     assert result.exit_code == 0
 
 
+def test_sync_command_exists():
+    result = runner.invoke(app, ["sync", "--help"])
+
+    assert result.exit_code == 0
+    assert "--out" in result.stdout
+
+
+def test_lexue_download_course_has_safety_options():
+    result = runner.invoke(app, ["lexue", "download-course", "--help"])
+
+    assert result.exit_code == 0
+    assert "--dry-run" in result.stdout
+    assert "--skip-existing" in result.stdout
+    assert "--overwrite" in result.stdout
+
+
 def test_papers_commands_exist():
     result = runner.invoke(app, ["papers", "search", "--help"])
 

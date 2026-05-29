@@ -47,21 +47,42 @@ def parse_section_links(html: str, *, base_url: str) -> list[str]:
 
 
 def parse_assignments(html: str, *, course_id: str, base_url: str) -> list[Assignment]:
+    soup = BeautifulSoup(html, "html.parser")
     assignments: dict[str, Assignment] = {}
-    for link in _links(html, base_url=base_url):
+    for anchor in soup.find_all("a"):
+        href = anchor.get("href")
+        if not href:
+            continue
+        link = Link(url=urljoin(base_url, href), text=_clean(anchor.get_text(" ", strip=True)))
         assignment_id = _query_value(link.url, "id")
         if not assignment_id or "/mod/assign/view.php" not in link.url:
             continue
         title = _clean(link.text)
         if not title:
             title = f"assignment-{assignment_id}"
+        context = _module_context_text(anchor)
         assignments[assignment_id] = Assignment(
             id=assignment_id,
             course_id=course_id,
             title=title,
+            due_at=_extract_due_at(context),
+            status=_extract_assignment_status(context),
             url=link.url,
         )
     return list(assignments.values())
+
+
+def parse_assignment_detail(html: str, *, course_id: str, url: str) -> Assignment:
+    text = _html_text(html)
+    return Assignment(
+        id=_query_value(url, "id") or "assignment",
+        course_id=course_id,
+        title=_assignment_title(html) or "assignment",
+        due_at=_extract_due_at(text),
+        status=_extract_assignment_status(text),
+        url=url,
+        attachments=[],
+    )
 
 
 def parse_files(html: str, *, course_id: str, base_url: str) -> list[CourseFile]:
@@ -183,3 +204,62 @@ def _query_value(url: str, name: str) -> Optional[str]:
 
 def _clean(text: str) -> str:
     return " ".join(text.split())
+
+
+def _module_context_text(anchor) -> str:
+    node = anchor
+    for _ in range(4):
+        if node is None:
+            break
+        classes = set(node.get("class", [])) if hasattr(node, "get") else set()
+        if classes & {"activity", "modtype_assign", "mod-indent-outer"}:
+            return _clean(node.get_text(" ", strip=True))
+        node = node.parent
+    parent = anchor.parent
+    return _clean(parent.get_text(" ", strip=True) if parent else anchor.get_text(" ", strip=True))
+
+
+def _extract_due_at(text: str) -> Optional[str]:
+    import re
+
+    normalized = _clean(text)
+    patterns = (
+        r"(?:截止|到期|截止时间|Due|due)\s*(?:[:：]|日期|date)?\s*([0-9]{4}[-/年][0-9]{1,2}[-/月][0-9]{1,2}(?:日)?(?:\s+[0-9]{1,2}:[0-9]{2})?)",
+        r"([0-9]{4}[-/年][0-9]{1,2}[-/月][0-9]{1,2}(?:日)?(?:\s+[0-9]{1,2}:[0-9]{2})?)\s*(?:截止|到期|Due|due)",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, normalized)
+        if match:
+            return _clean(match.group(1))
+    return None
+
+
+def _extract_assignment_status(text: str) -> Optional[str]:
+    lower = text.lower()
+    status_markers = (
+        ("not_submitted", ("未提交", "尚未提交", "还未提交", "not submitted", "no attempt")),
+        ("submitted", ("已提交", "submitted", "提交状态 已提交")),
+        ("graded", ("已评分", "graded")),
+        ("overdue", ("逾期", "overdue", "late")),
+        ("due", ("截止", "到期", "due")),
+    )
+    for status, markers in status_markers:
+        if any(marker.lower() in lower for marker in markers):
+            return status
+    return None
+
+
+def _assignment_title(html: str) -> Optional[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    for selector in ("h1", "h2", ".page-header-headings h1"):
+        node = soup.select_one(selector)
+        if node:
+            title = _clean(node.get_text(" ", strip=True))
+            if title:
+                return title
+    return None
+
+
+def _html_text(html: str) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+    return _clean(soup.get_text(" ", strip=True))

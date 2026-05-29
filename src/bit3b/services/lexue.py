@@ -8,6 +8,7 @@ from ..config import AppConfig
 from ..errors import NotImplementedAdapterError
 from ..http import BitHttpClient, _is_download_response
 from ..parsers.lexue import (
+    parse_assignment_detail,
     parse_assignments,
     parse_courses,
     parse_download_links,
@@ -148,12 +149,14 @@ class LexueService:
             course_file.model_dump()
             for course_file in parse_download_links(html, course_id=course_id, base_url=self.config.lexue_base_url)
         ]
+        detail = parse_assignment_detail(html, course_id=course_id, url=str(response.url)).model_dump()
         text = _html_text(html)
         return ResultEnvelope.success(
             {
                 "source": "lexue",
                 "course_id": course_id,
                 "url": str(response.url),
+                "assignment": detail,
                 "downloads": downloads,
                 "download_count": len(downloads),
                 "signals": {
@@ -166,23 +169,34 @@ class LexueService:
             }
         )
 
-    def download_assignment(self, course_id: str, url: str, out: Path) -> ResultEnvelope:
+    def download_assignment(
+        self,
+        course_id: str,
+        url: str,
+        out: Path,
+        *,
+        dry_run: bool = False,
+        skip_existing: bool = True,
+    ) -> ResultEnvelope:
         response = self.client.get(url)
         links = parse_download_links(response.text, course_id=course_id, base_url=self.config.lexue_base_url)
         target_dir = out / course_id if out.name != course_id else out
-        target_dir.mkdir(parents=True, exist_ok=True)
 
+        planned = []
         downloaded = []
+        skipped = []
         for link in links:
             filename = _safe_filename(link.name)
-            target = self.client.download_to(link.url or "", _unique_path(target_dir / filename))
-            downloaded.append(
-                {
-                    "name": link.name,
-                    "url": link.url,
-                    "path": str(target),
-                }
-            )
+            target = target_dir / filename
+            item = {"name": link.name, "url": link.url, "path": str(target)}
+            planned.append(item)
+            if dry_run:
+                continue
+            if skip_existing and target.exists():
+                skipped.append({**item, "reason": "exists"})
+                continue
+            self.client.download_to(link.url or "", target)
+            downloaded.append({**item, "path": str(target)})
 
         return ResultEnvelope.success(
             {
@@ -190,43 +204,74 @@ class LexueService:
                 "course_id": course_id,
                 "assignment_url": str(response.url),
                 "count": len(downloaded),
+                "planned_count": len(planned),
+                "downloaded_count": len(downloaded),
+                "skipped_count": len(skipped),
                 "path": str(target_dir),
-                "items": downloaded,
+                "dry_run": dry_run,
+                "skip_existing": skip_existing,
+                "items": planned if dry_run else downloaded,
+                "skipped": skipped,
                 "submission_enabled": False,
             }
         )
 
-    def download_folder(self, course_id: str, url: str, out: Path) -> ResultEnvelope:
+    def download_folder(
+        self,
+        course_id: str,
+        url: str,
+        out: Path,
+        *,
+        dry_run: bool = False,
+        skip_existing: bool = True,
+    ) -> ResultEnvelope:
         html = self.client.get(url).text
         files = parse_download_links(html, course_id=course_id, base_url=self.config.lexue_base_url)
         target_dir = out / course_id if out.name != course_id else out
+        planned = []
         downloaded = []
+        skipped = []
         for course_file in files:
             filename = _safe_filename(course_file.name)
-            target = self.client.download_to(course_file.url or "", _unique_path(target_dir / filename))
-            downloaded.append(
-                {
-                    "name": course_file.name,
-                    "url": course_file.url,
-                    "path": str(target),
-                }
-            )
+            target = target_dir / filename
+            item = {"name": course_file.name, "url": course_file.url, "path": str(target)}
+            planned.append(item)
+            if dry_run:
+                continue
+            if skip_existing and target.exists():
+                skipped.append({**item, "reason": "exists"})
+                continue
+            self.client.download_to(course_file.url or "", target)
+            downloaded.append({**item, "path": str(target)})
         return ResultEnvelope.success(
             {
                 "source": "lexue",
                 "course_id": course_id,
                 "count": len(downloaded),
+                "planned_count": len(planned),
+                "downloaded_count": len(downloaded),
+                "skipped_count": len(skipped),
                 "path": str(target_dir),
-                "items": downloaded,
+                "dry_run": dry_run,
+                "skip_existing": skip_existing,
+                "items": planned if dry_run else downloaded,
+                "skipped": skipped,
             }
         )
 
-    def download_course(self, course_id: str, out: Path) -> ResultEnvelope:
+    def download_course(
+        self,
+        course_id: str,
+        out: Path,
+        *,
+        dry_run: bool = False,
+        skip_existing: bool = True,
+    ) -> ResultEnvelope:
         html = self._course_bundle_html(course_id)
         resources = parse_module_links(html, course_id=course_id, base_url=self.config.lexue_base_url)
         target_dir = out / course_id if out.name != course_id else out
-        target_dir.mkdir(parents=True, exist_ok=True)
 
+        planned = []
         downloaded = []
         skipped = []
         for resource in resources:
@@ -237,15 +282,16 @@ class LexueService:
             response = self.client.get(resource.url)
             if _is_download_response(response):
                 filename = _safe_filename(_resource_filename(resource.name, str(response.url)))
-                target = self.client.download_response(response, _unique_path(target_dir / filename))
-                downloaded.append(
-                    {
-                        "resource": resource.name,
-                        "name": filename,
-                        "url": str(response.url),
-                        "path": str(target),
-                    }
-                )
+                target = target_dir / filename
+                item = {"resource": resource.name, "name": filename, "url": str(response.url), "path": str(target)}
+                planned.append(item)
+                if dry_run:
+                    continue
+                if skip_existing and target.exists():
+                    skipped.append({**item, "reason": "exists"})
+                    continue
+                self.client.download_response(response, target)
+                downloaded.append({**item, "path": str(target)})
                 continue
 
             resource_html = response.text
@@ -261,32 +307,36 @@ class LexueService:
             resource_dir = target_dir / _safe_filename(resource.name)
             for link in links:
                 filename = _safe_filename(link.name)
-                target = self.client.download_to(link.url or "", _unique_path(resource_dir / filename))
-                downloaded.append(
-                    {
-                        "resource": resource.name,
-                        "name": link.name,
-                        "url": link.url,
-                        "path": str(target),
-                    }
-                )
+                target = resource_dir / filename
+                item = {"resource": resource.name, "name": link.name, "url": link.url, "path": str(target)}
+                planned.append(item)
+                if dry_run:
+                    continue
+                if skip_existing and target.exists():
+                    skipped.append({**item, "reason": "exists"})
+                    continue
+                self.client.download_to(link.url or "", target)
+                downloaded.append({**item, "path": str(target)})
 
         return ResultEnvelope.success(
             {
                 "source": "lexue",
                 "course_id": course_id,
                 "resource_count": len(resources),
+                "planned_count": len(planned),
                 "downloaded_count": len(downloaded),
                 "skipped_count": len(skipped),
                 "path": str(target_dir),
-                "items": downloaded,
+                "dry_run": dry_run,
+                "skip_existing": skip_existing,
+                "items": planned if dry_run else downloaded,
                 "skipped": skipped,
             }
         )
 
     def sync(self, course_id: str, out: Path) -> ResultEnvelope:
         html = self._course_html(course_id)
-        target_dir = out if out.name == course_id else out / course_id
+        target_dir = out if out.name == course_id or out.name.startswith(f"{course_id}-") else out / course_id
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "attachments").mkdir(exist_ok=True)
 
@@ -324,6 +374,47 @@ class LexueService:
             }
         )
 
+    def sync_all(self, out: Path) -> ResultEnvelope:
+        courses_result = self.courses()
+        courses = courses_result.data["items"]
+        out.mkdir(parents=True, exist_ok=True)
+        _write_json(out / "courses.json", courses)
+
+        synced = []
+        failed = []
+        for course in courses:
+            course_id = str(course.get("id") or "")
+            course_name = str(course.get("name") or course_id)
+            if not course_id:
+                failed.append({"course": course, "reason": "missing id"})
+                continue
+            course_dir = out / _safe_filename(f"{course_id}-{course_name}")
+            try:
+                result = self.sync(course_id=course_id, out=course_dir)
+                synced.append(
+                    {
+                        "id": course_id,
+                        "name": course_name,
+                        "path": result.data["path"],
+                        "files": result.data["files"],
+                    }
+                )
+            except Exception as exc:
+                failed.append({"id": course_id, "name": course_name, "reason": str(exc)})
+
+        manifest = {
+            "source": "lexue",
+            "course_count": len(courses),
+            "synced_count": len(synced),
+            "failed_count": len(failed),
+            "courses_file": "courses.json",
+            "courses": synced,
+            "failed": failed,
+            "submission_enabled": False,
+        }
+        _write_json(out / "manifest.json", manifest)
+        return ResultEnvelope.success({**manifest, "path": str(out)})
+
     def _course_html(self, course_id: str) -> str:
         return self.client.get("/course/view.php", params={"id": course_id}).text
 
@@ -339,18 +430,9 @@ def _safe_filename(name: str) -> str:
     return "".join("_" if char in '<>:"/\\|?*' else char for char in name).strip() or "download.bin"
 
 
-def _unique_path(path: Path) -> Path:
-    if not path.exists():
-        return path
-    stem = path.stem
-    suffix = path.suffix
-    parent = path.parent
-    index = 2
-    while True:
-        candidate = parent / f"{stem} ({index}){suffix}"
-        if not candidate.exists():
-            return candidate
-        index += 1
+def _write_json(path: Path, payload) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def _resource_filename(resource_name: str, final_url: str) -> str:

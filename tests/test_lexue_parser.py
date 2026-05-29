@@ -1,4 +1,5 @@
 from bit3b.parsers.lexue import (
+    parse_assignment_detail,
     parse_assignments,
     parse_courses,
     parse_download_links,
@@ -80,3 +81,55 @@ def test_parse_section_links_finds_course_section_pages():
     links = parse_section_links(html, base_url="https://lexue.bit.edu.cn")
 
     assert links == ["https://lexue.bit.edu.cn/course/view.php?id=18183&section=1"]
+
+
+def test_parse_assignments_extracts_due_and_status_from_activity_context():
+    html = """
+    <li class="activity modtype_assign">
+      <a href="/mod/assign/view.php?id=401">作业一</a>
+      <span>截止 2026-06-01 23:59</span>
+      <span>未提交</span>
+    </li>
+    """
+
+    assignments = parse_assignments(html, course_id="101", base_url="https://lexue.bit.edu.cn")
+
+    assert assignments[0].due_at == "2026-06-01 23:59"
+    assert assignments[0].status == "not_submitted"
+
+
+def test_parse_assignments_does_not_confuse_not_submitted_with_submitted():
+    html = """
+    <li class="activity modtype_assign">
+      <a href="/mod/assign/view.php?id=401">Homework 1</a>
+      <span>Due 2026-06-01 23:59</span>
+      <span>Not submitted</span>
+    </li>
+    """
+
+    assignments = parse_assignments(html, course_id="101", base_url="https://lexue.bit.edu.cn")
+
+    assert assignments[0].status == "not_submitted"
+
+
+def test_parse_assignment_detail_extracts_due_and_status():
+    html = """
+    <html>
+      <h1>第一周作业</h1>
+      <table>
+        <tr><th>截止时间</th><td>2026-06-01 23:59</td></tr>
+        <tr><th>提交状态</th><td>已提交</td></tr>
+      </table>
+    </html>
+    """
+
+    assignment = parse_assignment_detail(
+        html,
+        course_id="101",
+        url="https://lexue.bit.edu.cn/mod/assign/view.php?id=401",
+    )
+
+    assert assignment.id == "401"
+    assert assignment.title == "第一周作业"
+    assert assignment.due_at == "2026-06-01 23:59"
+    assert assignment.status == "submitted"

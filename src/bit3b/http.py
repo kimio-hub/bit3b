@@ -1,15 +1,14 @@
 from __future__ import annotations
 
+from typing import Optional
 import re
 from pathlib import Path
-from urllib.parse import unquote, urlparse
-from typing import Optional
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
 
 from .config import AppConfig
-from .errors import HttpRequestError
+from .errors import HttpRequestError, NetworkRequestError
 from .session import SessionStore
 
 
@@ -26,16 +25,22 @@ class BitHttpClient:
     def get(self, path_or_url: str, *, params: Optional[dict[str, object]] = None) -> httpx.Response:
         url = self._url(path_or_url)
         clean_params = _clean_params(params)
-        with httpx.Client(follow_redirects=True, timeout=30, headers=self.session.as_headers()) as client:
-            response = client.get(url, **_params_kwargs(clean_params))
+        try:
+            with httpx.Client(follow_redirects=True, timeout=30, headers=self.session.as_headers()) as client:
+                response = client.get(url, **_params_kwargs(clean_params))
+        except httpx.HTTPError as exc:
+            raise NetworkRequestError(url, str(exc)) from exc
         if response.status_code >= 400:
             raise HttpRequestError(response.status_code, str(response.url), response.text)
         return response
 
     def head_probe(self, path_or_url: str) -> dict[str, object]:
         url = self._url(path_or_url)
-        with httpx.Client(follow_redirects=True, timeout=30, headers=self.session.as_headers()) as client:
-            response = client.get(url)
+        try:
+            with httpx.Client(follow_redirects=True, timeout=30, headers=self.session.as_headers()) as client:
+                response = client.get(url)
+        except httpx.HTTPError as exc:
+            raise NetworkRequestError(url, str(exc)) from exc
         if response.status_code >= 400:
             raise HttpRequestError(response.status_code, str(response.url), response.text)
         return {
@@ -78,13 +83,16 @@ class BitHttpClient:
 
     def download_to(self, url: str, target: Path) -> Path:
         target.parent.mkdir(parents=True, exist_ok=True)
-        with httpx.Client(follow_redirects=True, timeout=60, headers=self.session.as_headers()) as client:
-            with client.stream("GET", url) as response:
-                if response.status_code >= 400:
-                    raise HttpRequestError(response.status_code, str(response.url), response.text)
-                with target.open("wb") as handle:
-                    for chunk in response.iter_bytes():
-                        handle.write(chunk)
+        try:
+            with httpx.Client(follow_redirects=True, timeout=60, headers=self.session.as_headers()) as client:
+                with client.stream("GET", url) as response:
+                    if response.status_code >= 400:
+                        raise HttpRequestError(response.status_code, str(response.url), response.text)
+                    with target.open("wb") as handle:
+                        for chunk in response.iter_bytes():
+                            handle.write(chunk)
+        except httpx.HTTPError as exc:
+            raise NetworkRequestError(url, str(exc)) from exc
         return target
 
     def download_response(self, response: httpx.Response, target: Path) -> Path:
@@ -98,8 +106,8 @@ class BitHttpClient:
         out.parent.mkdir(parents=True, exist_ok=True)
         try:
             response = self.get(url)
-        except httpx.HTTPError as exc:
-            raise HttpRequestError(0, url, str(exc)) from exc
+        except NetworkRequestError:
+            raise
         out.write_bytes(response.content)
         return out
 

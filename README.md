@@ -52,8 +52,9 @@ bit3b lexue notices --course COURSE_ID --json
 bit3b lexue assignments --course COURSE_ID --json
 bit3b lexue files --course COURSE_ID --json
 bit3b lexue inspect --course COURSE_ID --json
-bit3b lexue download-course --course COURSE_ID --out downloads/lexue --json
-bit3b lexue download-assignment --course COURSE_ID --url ASSIGNMENT_URL --out downloads/assignments --json
+bit3b lexue download-course --course COURSE_ID --out downloads/lexue --dry-run --json
+bit3b lexue download-assignment --course COURSE_ID --url ASSIGNMENT_URL --out downloads/assignments --dry-run --json
+bit3b sync --out snapshots/lexue-workspace --json
 bit3b papers probe --json
 bit3b papers search --course "矩阵分析" --json
 bit3b papers download --course "矩阵分析" --out downloads/papers --dry-run --json
@@ -124,6 +125,16 @@ unreachable from the current network, bit3b returns `CAMPUS_NETWORK_REQUIRED`
 with the message `请在校园网环境下访问网站`.
 By default, `papers search` and `papers download` append `往年题` to the course
 keyword so courseware matches are less noisy.
+
+For AutoBit-style local snapshots, run:
+
+```bash
+bit3b sync --out snapshots/lexue-workspace --json
+```
+
+This writes `manifest.json`, `courses.json`, and one directory per Lexue course.
+Assignment entries include best-effort `due_at` and `status` fields when the
+Lexue page exposes them.
 
 ## First real-environment check
 

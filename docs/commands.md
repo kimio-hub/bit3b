@@ -45,12 +45,17 @@ python bit3b.py lexue courses --json
 python bit3b.py lexue inspect --course COURSE_ID --json
 python bit3b.py lexue debug-links --course COURSE_ID --json
 python bit3b.py lexue assignment --course COURSE_ID --url ASSIGNMENT_URL --json
-python bit3b.py lexue download-assignment --course COURSE_ID --url ASSIGNMENT_URL --out downloads/assignments --json
+python bit3b.py lexue download-assignment --course COURSE_ID --url ASSIGNMENT_URL --out downloads/assignments --dry-run --json
 python bit3b.py lexue resource --course COURSE_ID --url RESOURCE_URL --json
-python bit3b.py lexue download-folder --course COURSE_ID --url FOLDER_URL --out downloads/lexue --json
-python bit3b.py lexue download-course --course COURSE_ID --out downloads/lexue --json
+python bit3b.py lexue download-folder --course COURSE_ID --url FOLDER_URL --out downloads/lexue --dry-run --json
+python bit3b.py lexue download-course --course COURSE_ID --out downloads/lexue --dry-run --json
 python bit3b.py lexue sync --course COURSE_ID --out snapshots/lexue --json
+python bit3b.py sync --out snapshots/lexue-workspace --json
 ```
+
+Lexue download commands support `--skip-existing/--overwrite`. Assignment
+metadata is best-effort and may include `due_at` and `status` when Lexue exposes
+those fields in the page.
 
 ## BITshare public resources
 

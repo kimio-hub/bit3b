@@ -1,15 +1,8 @@
-from bit3b.services.lexue import _html_keyword_contexts, _html_text, _resource_filename, _safe_filename, _unique_path
+from bit3b.services.lexue import _html_keyword_contexts, _html_text, _resource_filename, _safe_filename
 
 
 def test_safe_filename_replaces_windows_forbidden_chars():
     assert _safe_filename('a:b/c*?.pdf') == "a_b_c__.pdf"
-
-
-def test_unique_path_adds_index_when_file_exists(tmp_path):
-    existing = tmp_path / "slides.pdf"
-    existing.write_text("x", encoding="utf-8")
-
-    assert _unique_path(existing) == tmp_path / "slides (2).pdf"
 
 
 def test_resource_filename_removes_moodle_suffix_and_keeps_extension():

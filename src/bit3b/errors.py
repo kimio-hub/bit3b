@@ -42,6 +42,16 @@ class HttpRequestError(Bit3bError):
         )
 
 
+class NetworkRequestError(Bit3bError):
+    def __init__(self, url: str, detail: str):
+        self.url = url
+        super().__init__(
+            "NETWORK_REQUEST_FAILED",
+            f"Could not reach {url}.",
+            f"{detail} Check campus network access, proxy settings, and login/session state.",
+        )
+
+
 class Bit101AuthRequiredError(Bit3bError):
     def __init__(self):
         super().__init__(
