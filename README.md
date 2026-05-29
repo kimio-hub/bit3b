@@ -1,33 +1,34 @@
 # bit3b
 
-`bit3b` is a read-only Beijing Institute of Technology campus CLI designed as
-the lower-level adapter for AutoBit.
+`bit3b` 是面向北京理工大学场景的只读校园 CLI，也是 AutoBit 的底层适配器。
 
-This directory is a standalone project. Run commands from this folder:
+当前目录是一个独立 Python 项目。建议在本目录下运行命令：
 
 ```bash
 cd bit3b
 python bit3b.py doctor --json
 ```
 
-Full command reference: [docs/commands.md](docs/commands.md).
+完整命令参考见 [docs/commands.md](docs/commands.md)。
 
-The first version intentionally excludes homework submission. It focuses on
-authenticated read/download workflows that are safe for automation:
+## 项目定位
 
-- session status and local configuration
-- teaching affairs data such as schedule, grades, exams, and courses
-- Lexue course, notice, assignment, and file discovery
-- BITshare public course resource and past-paper discovery
-- structured JSON output for agent callers
+v0.1 明确不做作业提交。当前只覆盖适合自动化调用的读取、发现和下载能力：
 
-## Install for development
+- 会话状态和本地配置检查
+- Lexue 乐学课程、公告、作业、资料发现
+- Lexue 资料、文件夹、作业附件下载
+- BITshare 公开课程资源和往年题搜索、下载
+- BIT101/WebVPN 部分只保留已验证的成绩、日历/订阅信息等只读能力
+- 面向 agent/AutoBit 的结构化 JSON 输出
+
+## 开发安装
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-## Commands
+## 常用命令
 
 ```bash
 bit3b doctor
@@ -62,45 +63,49 @@ bit3b probe all --json
 bit3b snapshot get --url "https://lexue.bit.edu.cn/my/" --out snapshots/lexue-my.html --json
 ```
 
-## Safety boundary
+## 安全边界
 
-`bit3b` v0.1 has no submit command. Any future submission feature must be
-implemented as a separate, explicitly confirmed workflow.
+`bit3b` v0.1 没有 submit 命令，也没有上传/提交作业的路径。所有作业相关能力都只用于发现、查看和附件下载。
 
-## Current adapter path
+未来如果要加入提交能力，必须作为单独、显式确认的工作流实现，不能混入当前只读命令。
 
-The initial read-only implementation uses BIT101's documented school endpoints
-where possible:
+## 当前适配范围
 
-- BIT101 course catalog: requires a valid `fake-cookie`
-- schedule and score endpoints: require a valid `webvpn-cookie`
-- Lexue course pages: require a valid Lexue/WebVPN session header depending on
-  your network path
-- BITshare public resources: no login, but may require campus network access
+当前只读实现会尽量复用学校现有入口：
 
-For Lexue, prefer direct login:
+- Lexue 乐学：推荐使用直接登录，支持课程、公告、作业、资料和下载。
+- BITshare：免登录，但通常需要校园网环境；用于搜索和下载公开课程资源、往年题。
+- BIT101/WebVPN：成绩等接口已做只读适配；部分课程接口仍需要 `fake-cookie`，后续再深挖。
+
+## Lexue 登录
+
+推荐使用直接登录：
 
 ```bash
 bit3b auth login-lexue --username STUDENT_ID
 ```
 
-The password is read from a hidden prompt and is not stored. Only the resulting
-session cookie is saved locally. If `--remember-password` is provided, the
-password is stored in the OS keyring so future `auth refresh-lexue` runs can
-renew the session without prompting again.
+密码会通过隐藏输入读取，不会保存明文。登录成功后只保存会话 cookie。
 
-You can also configure the Lexue username and keyring password without starting
-a login request:
+如果希望后续自动刷新 Lexue 会话，可以选择把密码保存到系统 keyring：
+
+```bash
+bit3b auth login-lexue --username STUDENT_ID --remember-password
+bit3b auth refresh-lexue --json
+```
+
+也可以单独配置学号和 keyring 密码，不立即发起登录：
 
 ```bash
 bit3b credentials setup-lexue --username STUDENT_ID
 bit3b auth refresh-lexue --json
 ```
 
-`setup-lexue` writes only username metadata to `credentials.json`; the password
-goes to the operating system keyring.
+`setup-lexue` 只会把用户名元数据写入 `credentials.json`；密码进入操作系统 keyring，不会进入项目文件。
 
-For BIT101/WebVPN-backed endpoints, imported headers are still supported:
+## WebVPN / BIT101 兜底
+
+部分 BIT101/WebVPN 只读接口仍支持手动导入请求头或 cookie：
 
 ```bash
 bit3b auth import-header fake-cookie "YOUR_BIT101_FAKE_COOKIE"
@@ -108,10 +113,11 @@ bit3b auth import-header webvpn-cookie "YOUR_COOKIE_VALUE"
 bit3b auth import-cookie SESSION "YOUR_COOKIE_VALUE"
 ```
 
-The cookie is stored locally in the bit3b session file and used only as an HTTP
-header for read-only requests.
+这些值会保存在 bit3b 本地会话文件中，只作为 HTTP 请求头用于只读请求。
 
-BITshare public resources can be searched without login:
+## BITshare 往年题
+
+BITshare 公开资源可免登录搜索：
 
 ```bash
 bit3b papers probe --json
@@ -120,34 +126,46 @@ bit3b papers search --course "矩阵分析" --keyword "期末" --json
 bit3b papers download --course "矩阵分析" --out downloads/papers --dry-run --json
 ```
 
-These commands use a default one-second delay between requests. If the site is
-unreachable from the current network, bit3b returns `CAMPUS_NETWORK_REQUIRED`
-with the message `请在校园网环境下访问网站`.
-By default, `papers search` and `papers download` append `往年题` to the course
-keyword so courseware matches are less noisy.
+`papers` 命令默认每次请求间隔 1 秒，避免对站点造成压力。如果当前网络无法访问 BITshare，bit3b 会返回 `CAMPUS_NETWORK_REQUIRED`，错误信息为 `请在校园网环境下访问网站`。
 
-For AutoBit-style local snapshots, run:
+默认情况下，`papers search` 和 `papers download` 会把 `往年题` 追加到课程名后面，减少普通课件的噪声。可以用 `--keyword` 搜索其他资源标签。
+
+## Lexue 快照
+
+给 AutoBit 上层使用时，可以生成本地只读快照：
 
 ```bash
 bit3b sync --out snapshots/lexue-workspace --json
 ```
 
-This writes `manifest.json`, `courses.json`, and one directory per Lexue course.
-Assignment entries include best-effort `due_at` and `status` fields when the
-Lexue page exposes them.
+该命令会写入：
 
-## First real-environment check
+- `manifest.json`
+- `courses.json`
+- 每门 Lexue 课程一个目录
 
-After importing a valid session header or cookie, run:
+作业条目会在 Lexue 页面提供信息时尽力包含 `due_at` 和 `status` 字段。
+
+## 下载策略
+
+Lexue 下载命令支持：
+
+- `--dry-run`：只规划下载，不写文件。
+- `--skip-existing`：默认行为，遇到已有文件直接跳过。
+- `--overwrite`：显式覆盖已有文件。
+
+建议第一次运行下载命令时先加 `--dry-run --json` 检查计划。
+
+## 真实环境检查
+
+配置有效 Lexue 会话或 WebVPN/BIT101 cookie 后，可以运行：
 
 ```bash
 bit3b probe all --json
-bit3b courses --json
-bit3b schedule --json
+bit3b lexue courses --json
 bit3b grades --json
+bit3b sync --out snapshots/lexue-workspace --json
 bit3b snapshot get --url "https://lexue.bit.edu.cn/my/" --out snapshots/lexue-my.html --json
 ```
 
-`probe` reports status code, final URL, content type, byte length, redirect
-status, and whether the response looks like a login page. `snapshot get` writes
-the raw response to disk so parser fixtures can be built from real pages.
+`probe` 会报告状态码、最终 URL、内容类型、字节数、是否跳转、是否看起来像登录页。`snapshot get` 会把原始响应保存到本地，便于后续构造解析测试样例。
