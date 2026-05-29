@@ -169,3 +169,7 @@ bit3b snapshot get --url "https://lexue.bit.edu.cn/my/" --out snapshots/lexue-my
 ```
 
 `probe` 会报告状态码、最终 URL、内容类型、字节数、是否跳转、是否看起来像登录页。`snapshot get` 会把原始响应保存到本地，便于后续构造解析测试样例。
+
+## 参考项目
+
+- [pku3b](https://github.com/sshwy/pku3b)：北京大学底层校园 CLI，作为 bit3b 的同类适配器设计参考。
