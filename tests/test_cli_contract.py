@@ -80,11 +80,21 @@ def test_login_lexue_accepts_username_option():
     assert result.exit_code == 0
 
 
-def test_credentials_status_command_exists():
-    result = runner.invoke(app, ["credentials", "status", "--json"])
+def test_credentials_status_command_exists(tmp_path):
+    config = tmp_path / "config.json"
+    config.write_text('{"data_dir": "' + str(tmp_path).replace("\\", "\\\\") + '"}', encoding="utf-8")
+
+    result = runner.invoke(app, ["credentials", "status", "--config", str(config), "--json"])
 
     assert result.exit_code == 0
     assert '"lexue": null' in result.stdout
+
+
+def test_credentials_setup_lexue_command_exists():
+    result = runner.invoke(app, ["credentials", "setup-lexue", "--username", "u", "--help"])
+
+    assert result.exit_code == 0
+    assert "--password" in result.stdout
 
 
 def test_unimplemented_adapter_returns_structured_error():

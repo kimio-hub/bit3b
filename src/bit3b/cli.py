@@ -228,6 +228,28 @@ def credentials_status(config: ConfigPath = None, json: JsonFlag = False):
     _run(json, action)
 
 
+@credentials_app.command("setup-lexue")
+def credentials_setup_lexue(
+    username: str = typer.Option(..., "--username", "-u", help="BIT account/student id."),
+    password: str = typer.Option(
+        ...,
+        "--password",
+        "-p",
+        prompt=True,
+        hide_input=True,
+        help="BIT account password. Stored in the OS keyring.",
+    ),
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Save Lexue username metadata and keyring password without logging in."""
+
+    def action():
+        return AuthService(_config(config)).credentials_setup_lexue(username=username, password=password)
+
+    _run(json, action)
+
+
 @credentials_app.command("clear")
 def credentials_clear(config: ConfigPath = None, json: JsonFlag = False):
     """Remove saved Lexue credential metadata and keyring password."""

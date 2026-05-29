@@ -24,6 +24,7 @@ python bit3b.py auth refresh-lexue --json
 python bit3b.py auth status --json
 python bit3b.py auth list --json
 python bit3b.py auth logout --json
+python bit3b.py credentials setup-lexue --username STUDENT_ID --json
 python bit3b.py credentials status --json
 python bit3b.py credentials clear --json
 ```

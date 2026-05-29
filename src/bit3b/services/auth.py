@@ -119,6 +119,19 @@ class AuthService:
             }
         )
 
+    def credentials_setup_lexue(self, username: str, password: str) -> ResultEnvelope:
+        CredentialStore(self.config).save_lexue(username=username, password=password)
+        return ResultEnvelope.success(
+            {
+                "lexue": {
+                    "username": username,
+                    "has_password": True,
+                    "password_store": "keyring",
+                },
+                "plaintext_password_stored": False,
+            }
+        )
+
     def credentials_clear(self) -> ResultEnvelope:
         CredentialStore(self.config).delete_lexue()
         return ResultEnvelope.success({"cleared": "lexue"})

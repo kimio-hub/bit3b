@@ -36,6 +36,7 @@ bit3b auth status --json
 bit3b auth login-lexue --username STUDENT_ID
 bit3b auth login-lexue --username STUDENT_ID --remember-password
 bit3b auth refresh-lexue
+bit3b credentials setup-lexue --username STUDENT_ID
 bit3b credentials status --json
 bit3b auth import-header fake-cookie "..."
 bit3b auth import-header webvpn-cookie "..."
@@ -86,6 +87,17 @@ The password is read from a hidden prompt and is not stored. Only the resulting
 session cookie is saved locally. If `--remember-password` is provided, the
 password is stored in the OS keyring so future `auth refresh-lexue` runs can
 renew the session without prompting again.
+
+You can also configure the Lexue username and keyring password without starting
+a login request:
+
+```bash
+bit3b credentials setup-lexue --username STUDENT_ID
+bit3b auth refresh-lexue --json
+```
+
+`setup-lexue` writes only username metadata to `credentials.json`; the password
+goes to the operating system keyring.
 
 For BIT101/WebVPN-backed endpoints, imported headers are still supported:
 

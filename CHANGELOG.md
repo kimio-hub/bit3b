@@ -4,6 +4,7 @@
 
 - Added Lexue direct login through BIT SSO/CAS.
 - Added optional keyring-backed password remembering for Lexue refresh.
+- Added standalone Lexue credential setup for saving username plus keyring password.
 - Added Lexue course discovery.
 - Added section-aware course inspection for notices, assignments, resources,
   and homework links.
