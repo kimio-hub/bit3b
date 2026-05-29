@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bit3b"
+version = "0.1.0"
+description = "Read-only Beijing Institute of Technology campus CLI for AutoBit."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+  { name = "AutoBit contributors" }
+]
+dependencies = [
+  "beautifulsoup4>=4.12",
+  "httpx>=0.27",
+  "pydantic>=2.7",
+  "pycryptodome>=3.20",
+  "keyring>=25.0",
+  "rich>=13.7",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2",
+  "respx>=0.21",
+]
+
+[project.scripts]
+bit3b = "bit3b.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bit3b"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
