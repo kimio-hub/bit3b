@@ -202,6 +202,9 @@ bit3b snapshot get --url "https://lexue.bit.edu.cn/my/" --out snapshots/lexue-my
 
 `probe` 会报告状态码、最终 URL、内容类型、字节数、是否跳转、是否看起来像登录页。`snapshot get` 会把原始响应保存到本地，便于后续构造解析测试样例。
 
-## 参考项目
+## 致谢与参考
 
+- [BIT101](https://github.com/BIT101-dev/BIT101)：北理工课程评价、课程资料和校园信息项目。bit3b 的 BIT101 适配参考了其公开接口和认证行为。
+- [BITshare](https://app.bitshare.com.cn)：北理工公开课程资源与往年题站点。bit3b 仅以免登录、限速、只读方式访问公开资源。
 - [pku3b](https://github.com/sshwy/pku3b)：北京大学底层校园 CLI，作为 bit3b 的同类适配器设计参考。
+- [AutoPku](https://github.com/ICUlizhi/AutoPku)：面向 agent 的校园自动化 skill 设计参考。AutoBit 后续上层结构会借鉴其 `skill.md` 和子技能拆分方式。
