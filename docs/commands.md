@@ -51,6 +51,22 @@ python bit3b.py lexue download-course --course COURSE_ID --out downloads/lexue -
 python bit3b.py lexue sync --course COURSE_ID --out snapshots/lexue --json
 ```
 
+## BITshare public resources
+
+```bash
+python bit3b.py papers probe --json
+python bit3b.py papers search --course "矩阵分析" --json
+python bit3b.py papers search --course "矩阵分析" --keyword "期末" --json
+python bit3b.py papers download --course "矩阵分析" --out downloads/papers --dry-run --json
+python bit3b.py papers download --course "矩阵分析" --out downloads/papers --delay 2 --json
+```
+
+`papers` commands are login-free and read-only. They use a default one-second
+delay between requests and report `CAMPUS_NETWORK_REQUIRED` / `请在校园网环境下访问网站`
+when BITshare is unreachable from the current network.
+The default search appends `往年题` to the course name; use `--keyword` to search
+another resource label.
+
 ## BIT101 / WebVPN
 
 ```bash
@@ -66,4 +82,3 @@ python bit3b.py calendar --json
 ## Safety
 
 There is no submit command in v0.1.
-

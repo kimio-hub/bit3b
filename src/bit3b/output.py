@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from typing import Any
 
 from rich.console import Console
@@ -13,6 +14,7 @@ console = Console()
 
 
 def print_result(result: ResultEnvelope, *, json_output: bool) -> None:
+    _prefer_utf8_stdio()
     payload = result.model_dump(mode="json", exclude_none=True)
     if json_output:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -48,3 +50,12 @@ def _print_list(items: list[Any]) -> None:
         console.print("[dim]No items.[/dim]")
         return
     console.print_json(data=items)
+
+
+def _prefer_utf8_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8")
+            except (OSError, ValueError):
+                pass

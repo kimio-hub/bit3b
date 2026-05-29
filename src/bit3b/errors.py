@@ -60,6 +60,15 @@ class WebvpnCookieRequiredError(Bit3bError):
         )
 
 
+class CampusNetworkRequiredError(Bit3bError):
+    def __init__(self, detail: Optional[str] = None):
+        super().__init__(
+            "CAMPUS_NETWORK_REQUIRED",
+            "请在校园网环境下访问网站",
+            detail,
+        )
+
+
 class ResponseParseError(Bit3bError):
     def __init__(self, area: str, detail: str):
         super().__init__(

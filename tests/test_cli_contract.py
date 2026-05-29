@@ -24,6 +24,16 @@ def test_auth_status_json_without_session_is_ok(tmp_path):
     assert '"authenticated": false' in result.stdout
 
 
+def test_config_accepts_utf8_bom(tmp_path):
+    config = tmp_path / "config.json"
+    config.write_text('\ufeff{"data_dir": "' + str(tmp_path).replace("\\", "\\\\") + '"}', encoding="utf-8")
+
+    result = runner.invoke(app, ["auth", "status", "--config", str(config), "--json"])
+
+    assert result.exit_code == 0
+    assert '"authenticated": false' in result.stdout
+
+
 def test_import_header_marks_session_authenticated(tmp_path):
     config = tmp_path / "config.json"
     config.write_text('{"data_dir": "' + str(tmp_path).replace("\\", "\\\\") + '"}', encoding="utf-8")
@@ -95,3 +105,21 @@ def test_lexue_inspect_accepts_course_option():
     result = runner.invoke(app, ["lexue", "inspect", "--course", "18183", "--help"])
 
     assert result.exit_code == 0
+
+
+def test_papers_commands_exist():
+    result = runner.invoke(app, ["papers", "search", "--help"])
+
+    assert result.exit_code == 0
+    assert "--delay" in result.stdout
+    assert "--keyword" in result.stdout
+    assert "--dry-run" not in result.stdout
+
+
+def test_papers_download_has_read_only_safety_options():
+    result = runner.invoke(app, ["papers", "download", "--help"])
+
+    assert result.exit_code == 0
+    assert "--dry-run" in result.stdout
+    assert "--skip-existing" in result.stdout
+    assert "--delay" in result.stdout

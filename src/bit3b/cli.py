@@ -13,6 +13,7 @@ from .schemas import ResultEnvelope
 from .services.auth import AuthService
 from .services.jwms import JwmsService
 from .services.lexue import LexueService
+from .services.papers import PapersService
 from .services.probe import ProbeService
 
 app = typer.Typer(
@@ -23,6 +24,7 @@ config_app = typer.Typer(help="Inspect local bit3b configuration.")
 auth_app = typer.Typer(help="Manage local authenticated session state.")
 credentials_app = typer.Typer(help="Manage saved login metadata and keyring credentials.")
 lexue_app = typer.Typer(help="Read Lexue courses, notices, assignments, and files.")
+papers_app = typer.Typer(help="Read public BITshare past-paper resources.")
 probe_app = typer.Typer(help="Probe read-only endpoint availability.")
 snapshot_app = typer.Typer(help="Save read-only endpoint responses for parser development.")
 
@@ -30,6 +32,7 @@ app.add_typer(config_app, name="config")
 app.add_typer(auth_app, name="auth")
 app.add_typer(credentials_app, name="credentials")
 app.add_typer(lexue_app, name="lexue")
+app.add_typer(papers_app, name="papers")
 app.add_typer(probe_app, name="probe")
 app.add_typer(snapshot_app, name="snapshot")
 
@@ -44,6 +47,7 @@ CourseOption = Annotated[str, typer.Option("--course", help="Lexue course id.")]
 UrlOption = Annotated[str, typer.Option("--url", help="Authenticated file URL to download.")]
 OutOption = Annotated[Path, typer.Option("--out", help="Output directory or file path.")]
 ForceFlag = Annotated[bool, typer.Option("--force", help="Overwrite an existing output file.")]
+DelayOption = Annotated[float, typer.Option("--delay", help="Seconds to wait between BITshare requests.")]
 
 
 def _config(path: Optional[Path]) -> AppConfig:
@@ -538,5 +542,69 @@ def lexue_sync(
 
     def action():
         return LexueService(_config(config)).sync(course_id=course, out=out)
+
+    _run(json, action)
+
+
+@papers_app.command("probe")
+def papers_probe(
+    delay: DelayOption = 1.0,
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Probe the public BITshare resource site."""
+
+    def action():
+        return PapersService(_config(config), delay=delay).probe()
+
+    _run(json, action)
+
+
+@papers_app.command("search")
+def papers_search(
+    course: str = typer.Option(..., "--course", help="Course keyword, for example 矩阵分析."),
+    keyword: str = typer.Option("往年题", "--keyword", help="Resource keyword appended to the course search."),
+    page: int = typer.Option(1, "--page", help="Result page to fetch."),
+    page_size: int = typer.Option(50, "--page-size", help="Results per page, capped at 100."),
+    delay: DelayOption = 1.0,
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Search BITshare public resources for course past papers."""
+
+    def action():
+        return PapersService(_config(config), delay=delay).search(
+            course=course,
+            keyword=keyword,
+            page=page,
+            page_size=page_size,
+        )
+
+    _run(json, action)
+
+
+@papers_app.command("download")
+def papers_download(
+    course: str = typer.Option(..., "--course", help="Course keyword, for example 矩阵分析."),
+    keyword: str = typer.Option("往年题", "--keyword", help="Resource keyword appended to the course search."),
+    out: Path = typer.Option(..., "--out", help="Output directory."),
+    page_size: int = typer.Option(50, "--page-size", help="Results per page, capped at 100."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="List matching resources without downloading."),
+    skip_existing: bool = typer.Option(True, "--skip-existing/--overwrite", help="Skip files that already exist."),
+    delay: DelayOption = 1.0,
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Download BITshare public resources for one course keyword with request throttling."""
+
+    def action():
+        return PapersService(_config(config), delay=delay).download(
+            course=course,
+            keyword=keyword,
+            out=out,
+            page_size=page_size,
+            dry_run=dry_run,
+            skip_existing=skip_existing,
+        )
 
     _run(json, action)

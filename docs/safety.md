@@ -18,6 +18,14 @@
 - writing downloaded course files
 - writing JSON snapshots
 - probing read-only GET endpoints
+- searching and downloading public BITshare resources with request throttling
+
+## Network boundaries
+
+BITshare public resource commands are login-free but may require the BIT campus
+network. When the site cannot be reached, bit3b returns `CAMPUS_NETWORK_REQUIRED`
+with `请在校园网环境下访问网站` instead of retrying aggressively or attempting to
+bypass access controls.
 
 ## Future submission gate
 

@@ -29,6 +29,7 @@ class AppConfig:
     bit101_base_url: str = "https://bit101.flwfdd.xyz"
     jwms_base_url: str = "https://jwms.bit.edu.cn"
     lexue_base_url: str = "https://lexue.bit.edu.cn"
+    papers_base_url: str = "https://app.bitshare.com.cn"
     webvpn_base_url: str = "https://webvpn.bit.edu.cn"
     use_webvpn: bool = False
 
@@ -50,6 +51,7 @@ class AppConfig:
             "bit101_base_url": self.bit101_base_url,
             "jwms_base_url": self.jwms_base_url,
             "lexue_base_url": self.lexue_base_url,
+            "papers_base_url": self.papers_base_url,
             "webvpn_base_url": self.webvpn_base_url,
             "use_webvpn": self.use_webvpn,
             "submission_enabled": False,
@@ -61,7 +63,7 @@ def load_config(path: Optional[Path] = None) -> AppConfig:
     data_dir = resolved.parent
     raw: dict[str, Any] = {}
     if resolved.exists():
-        raw = json.loads(resolved.read_text(encoding="utf-8"))
+        raw = json.loads(resolved.read_text(encoding="utf-8-sig"))
     defaults = AppConfig(path=resolved, data_dir=data_dir)
 
     return AppConfig(
@@ -71,6 +73,7 @@ def load_config(path: Optional[Path] = None) -> AppConfig:
         bit101_base_url=raw.get("bit101_base_url", defaults.bit101_base_url),
         jwms_base_url=raw.get("jwms_base_url", defaults.jwms_base_url),
         lexue_base_url=raw.get("lexue_base_url", defaults.lexue_base_url),
+        papers_base_url=raw.get("papers_base_url", defaults.papers_base_url),
         webvpn_base_url=raw.get("webvpn_base_url", defaults.webvpn_base_url),
         use_webvpn=bool(raw.get("use_webvpn", False)),
     )

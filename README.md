@@ -18,6 +18,7 @@ authenticated read/download workflows that are safe for automation:
 - session status and local configuration
 - teaching affairs data such as schedule, grades, exams, and courses
 - Lexue course, notice, assignment, and file discovery
+- BITshare public course resource and past-paper discovery
 - structured JSON output for agent callers
 
 ## Install for development
@@ -52,6 +53,9 @@ bit3b lexue files --course COURSE_ID --json
 bit3b lexue inspect --course COURSE_ID --json
 bit3b lexue download-course --course COURSE_ID --out downloads/lexue --json
 bit3b lexue download-assignment --course COURSE_ID --url ASSIGNMENT_URL --out downloads/assignments --json
+bit3b papers probe --json
+bit3b papers search --course "矩阵分析" --json
+bit3b papers download --course "矩阵分析" --out downloads/papers --dry-run --json
 bit3b probe all --json
 bit3b snapshot get --url "https://lexue.bit.edu.cn/my/" --out snapshots/lexue-my.html --json
 ```
@@ -70,6 +74,7 @@ where possible:
 - schedule and score endpoints: require a valid `webvpn-cookie`
 - Lexue course pages: require a valid Lexue/WebVPN session header depending on
   your network path
+- BITshare public resources: no login, but may require campus network access
 
 For Lexue, prefer direct login:
 
@@ -92,6 +97,21 @@ bit3b auth import-cookie SESSION "YOUR_COOKIE_VALUE"
 
 The cookie is stored locally in the bit3b session file and used only as an HTTP
 header for read-only requests.
+
+BITshare public resources can be searched without login:
+
+```bash
+bit3b papers probe --json
+bit3b papers search --course "矩阵分析" --json
+bit3b papers search --course "矩阵分析" --keyword "期末" --json
+bit3b papers download --course "矩阵分析" --out downloads/papers --dry-run --json
+```
+
+These commands use a default one-second delay between requests. If the site is
+unreachable from the current network, bit3b returns `CAMPUS_NETWORK_REQUIRED`
+with the message `请在校园网环境下访问网站`.
+By default, `papers search` and `papers download` append `往年题` to the course
+keyword so courseware matches are less noisy.
 
 ## First real-environment check
 

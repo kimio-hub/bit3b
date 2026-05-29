@@ -11,6 +11,6 @@
 - Added resource/folder inspection and batch download.
 - Added whole-course material download.
 - Added BIT101/WebVPN probes and grade parsing.
+- Added login-free BITshare public resource search and throttled downloads.
 - Added JSON envelope output for agent callers.
 - Explicitly excluded homework submission.
-
