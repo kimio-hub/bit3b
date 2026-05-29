@@ -39,6 +39,7 @@ def test_bit101_courses_requires_fake_cookie(tmp_path):
         adapter.courses()
     except Bit101AuthRequiredError as exc:
         assert exc.code == "BIT101_AUTH_REQUIRED"
+        assert "login-bit101" in (exc.hint or "")
         assert "setup-bit101" in (exc.hint or "")
         return
 

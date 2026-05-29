@@ -99,6 +99,13 @@ def test_login_lexue_accepts_username_option():
     assert result.exit_code == 0
 
 
+def test_login_bit101_accepts_username_and_remember_options():
+    result = runner.invoke(app, ["auth", "login-bit101", "--username", "u", "--help"])
+
+    assert result.exit_code == 0
+    assert "--remember-password" in result.stdout
+
+
 def test_credentials_status_command_exists(tmp_path):
     config = tmp_path / "config.json"
     config.write_text('{"data_dir": "' + str(tmp_path).replace("\\", "\\\\") + '"}', encoding="utf-8")
@@ -114,6 +121,19 @@ def test_credentials_setup_lexue_command_exists():
 
     assert result.exit_code == 0
     assert "--password" in result.stdout
+
+
+def test_credentials_setup_bit101_command_exists():
+    result = runner.invoke(app, ["credentials", "setup-bit101", "--username", "u", "--help"])
+
+    assert result.exit_code == 0
+    assert "--password" in result.stdout
+
+
+def test_refresh_bit101_command_exists():
+    result = runner.invoke(app, ["auth", "refresh-bit101", "--help"])
+
+    assert result.exit_code == 0
 
 
 def test_unimplemented_adapter_returns_structured_error():

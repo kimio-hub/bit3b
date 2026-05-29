@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.tmp/
 .coverage
 htmlcov/
 dist/
@@ -26,4 +27,3 @@ session.json
 credentials.json
 *.cookie
 *.cookies
-

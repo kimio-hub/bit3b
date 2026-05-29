@@ -37,7 +37,11 @@ bit3b auth status --json
 bit3b auth login-lexue --username STUDENT_ID
 bit3b auth login-lexue --username STUDENT_ID --remember-password
 bit3b auth refresh-lexue
+bit3b auth login-bit101 --username STUDENT_ID
+bit3b auth login-bit101 --username STUDENT_ID --remember-password
+bit3b auth refresh-bit101
 bit3b credentials setup-lexue --username STUDENT_ID
+bit3b credentials setup-bit101 --username STUDENT_ID
 bit3b credentials status --json
 bit3b auth setup-bit101 --fake-cookie "..."
 bit3b auth import-header webvpn-cookie "..."
@@ -75,7 +79,7 @@ bit3b snapshot get --url "https://lexue.bit.edu.cn/my/" --out snapshots/lexue-my
 
 - Lexue 乐学：推荐使用直接登录，支持课程、公告、作业、资料和下载。
 - BITshare：免登录，但通常需要校园网环境；用于搜索和下载公开课程资源、往年题。
-- BIT101/WebVPN：成绩等接口已做只读适配；部分课程接口仍需要 `fake-cookie`，后续再深挖。
+- BIT101/WebVPN：BIT101 课程目录可用账号密码换取 `fake-cookie`；成绩等接口已做只读适配，WebVPN 自动登录后续再深挖。
 
 ## Lexue 登录
 
@@ -103,16 +107,38 @@ bit3b auth refresh-lexue --json
 
 `setup-lexue` 只会把用户名元数据写入 `credentials.json`；密码进入操作系统 keyring，不会进入项目文件。
 
-## WebVPN / BIT101 兜底
+## BIT101 登录
 
-BIT101 的课程目录接口需要从 BIT101 网页请求里复制 `fake-cookie` 请求头：
+BIT101 的课程目录接口需要 `fake-cookie`。推荐直接用学号和密码登录，bit3b 会自动向 BIT101 换取并保存 `fake-cookie`：
 
 ```bash
-bit3b auth setup-bit101 --fake-cookie "YOUR_BIT101_FAKE_COOKIE"
+bit3b auth login-bit101 --username STUDENT_ID --json
 bit3b courses --json
 ```
 
-成绩和日历/课表订阅信息依赖 WebVPN cookie：
+密码会通过隐藏输入读取，默认不保存。需要后续自动刷新时，可以选择写入系统 keyring：
+
+```bash
+bit3b auth login-bit101 --username STUDENT_ID --remember-password --json
+bit3b auth refresh-bit101 --json
+```
+
+也可以只配置学号和 keyring 密码，不立即登录：
+
+```bash
+bit3b credentials setup-bit101 --username STUDENT_ID
+bit3b auth refresh-bit101 --json
+```
+
+手动导入 `fake-cookie` 仍然保留为兜底：
+
+```bash
+bit3b auth setup-bit101 --fake-cookie "YOUR_BIT101_FAKE_COOKIE"
+```
+
+## WebVPN 兜底
+
+成绩和日历/课表订阅信息目前仍依赖 WebVPN cookie：
 
 ```bash
 bit3b auth import-header webvpn-cookie "YOUR_COOKIE_VALUE"

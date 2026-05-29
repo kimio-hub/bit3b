@@ -57,7 +57,7 @@ class Bit101AuthRequiredError(Bit3bError):
         super().__init__(
             "BIT101_AUTH_REQUIRED",
             "BIT101 rejected the request because fake-cookie is missing or expired.",
-            "Log in to BIT101, copy the fake-cookie request header, then run: python bit3b.py auth setup-bit101 --fake-cookie \"VALUE\"",
+            "Run: python bit3b.py auth login-bit101 --username YOUR_ID. Manual fallback: python bit3b.py auth setup-bit101 --fake-cookie \"VALUE\"",
         )
 
 
@@ -101,6 +101,6 @@ class LoginFailedError(Bit3bError):
     def __init__(self, detail: str):
         super().__init__(
             "LOGIN_FAILED",
-            "Login did not produce an authenticated Lexue session.",
+            "Login did not produce an authenticated session.",
             detail,
         )

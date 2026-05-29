@@ -21,11 +21,15 @@ python bit3b.py config show --json
 python bit3b.py auth login-lexue --username STUDENT_ID --json
 python bit3b.py auth login-lexue --username STUDENT_ID --remember-password --json
 python bit3b.py auth refresh-lexue --json
+python bit3b.py auth login-bit101 --username STUDENT_ID --json
+python bit3b.py auth login-bit101 --username STUDENT_ID --remember-password --json
+python bit3b.py auth refresh-bit101 --json
 python bit3b.py auth status --json
 python bit3b.py auth list --json
 python bit3b.py auth logout --json
 python bit3b.py auth setup-bit101 --fake-cookie "..." --json
 python bit3b.py credentials setup-lexue --username STUDENT_ID --json
+python bit3b.py credentials setup-bit101 --username STUDENT_ID --json
 python bit3b.py credentials status --json
 python bit3b.py credentials clear --json
 ```
@@ -38,9 +42,9 @@ python bit3b.py auth import-header webvpn-cookie "..."
 python bit3b.py auth import-header fake-cookie "..."
 ```
 
-`auth setup-bit101` is the recommended wrapper for saving the BIT101
-`fake-cookie` header. `auth import-header fake-cookie ...` remains available as
-a generic fallback.
+`auth login-bit101` is the recommended way to obtain and save BIT101
+`fake-cookie` automatically. `auth setup-bit101` and
+`auth import-header fake-cookie ...` remain available as manual fallbacks.
 
 ## Lexue
 
@@ -82,15 +86,16 @@ another resource label.
 
 ```bash
 python bit3b.py probe bit101 --json
-python bit3b.py auth setup-bit101 --fake-cookie "..." --json
+python bit3b.py auth login-bit101 --username STUDENT_ID --json
 python bit3b.py courses --json
 python bit3b.py grades --json
 python bit3b.py grades-summary --json
 python bit3b.py calendar --json
 ```
 
-BIT101 course catalog requires `fake-cookie`. `grades` and `calendar` require
-`webvpn-cookie`.
+BIT101 course catalog requires `fake-cookie`; `auth login-bit101` obtains it
+from BIT101 and stores only the resulting header. `grades` and `calendar`
+currently require `webvpn-cookie`.
 
 ## Safety
 

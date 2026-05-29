@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ..bit101_auth import Bit101Login
 from ..config import AppConfig
 from ..authserver import AuthServerLogin
 from ..credentials import CredentialStore
@@ -78,6 +79,28 @@ class AuthService:
             }
         )
 
+    def login_bit101(self, username: str, password: str, *, remember_password: bool = False) -> ResultEnvelope:
+        result = Bit101Login(self.config).login(username=username, password=password)
+        session = SessionStore.load(self.config)
+        session.set_header("fake-cookie", result.fake_cookie)
+        session.save()
+        CredentialStore(self.config).save_bit101(
+            username=username,
+            password=password if remember_password else None,
+        )
+        return ResultEnvelope.success(
+            {
+                "authenticated": True,
+                "target": "bit101",
+                "session_file": str(self.config.session_file),
+                "stored_header": "fake-cookie",
+                "mode": result.mode,
+                "remembered_username": True,
+                "remembered_password": remember_password,
+                "secret_printed": False,
+            }
+        )
+
     def login_lexue(self, username: str, password: str, *, remember_password: bool = False) -> ResultEnvelope:
         result = AuthServerLogin(self.config).login_lexue(username=username, password=password)
         session = SessionStore.load(self.config)
@@ -120,16 +143,31 @@ class AuthService:
             )
         return self.login_lexue(credentials.username, password, remember_password=True)
 
+    def refresh_bit101(self) -> ResultEnvelope:
+        credentials = CredentialStore(self.config).get_bit101()
+        if credentials is None:
+            raise Bit3bError(
+                "CREDENTIALS_REQUIRED",
+                "No remembered BIT101 username is available.",
+                "Run auth login-bit101 --username YOUR_ID --remember-password once.",
+            )
+        password = CredentialStore(self.config).get_bit101_password(credentials.username)
+        if password is None:
+            raise Bit3bError(
+                "PASSWORD_REQUIRED",
+                "No remembered BIT101 password is available.",
+                "Run auth login-bit101 --username YOUR_ID --remember-password once, or login interactively.",
+            )
+        return self.login_bit101(credentials.username, password, remember_password=True)
+
     def credentials_status(self) -> ResultEnvelope:
-        credentials = CredentialStore(self.config).get_lexue()
+        store = CredentialStore(self.config)
+        lexue = store.get_lexue()
+        bit101 = store.get_bit101()
         return ResultEnvelope.success(
             {
-                "lexue": None
-                if credentials is None
-                else {
-                    "username": credentials.username,
-                    "has_password": credentials.has_password,
-                }
+                "lexue": _credential_status(lexue),
+                "bit101": _credential_status(bit101),
             }
         )
 
@@ -146,6 +184,28 @@ class AuthService:
             }
         )
 
+    def credentials_setup_bit101(self, username: str, password: str) -> ResultEnvelope:
+        CredentialStore(self.config).save_bit101(username=username, password=password)
+        return ResultEnvelope.success(
+            {
+                "bit101": {
+                    "username": username,
+                    "has_password": True,
+                    "password_store": "keyring",
+                },
+                "plaintext_password_stored": False,
+            }
+        )
+
     def credentials_clear(self) -> ResultEnvelope:
-        CredentialStore(self.config).delete_lexue()
-        return ResultEnvelope.success({"cleared": "lexue"})
+        cleared = CredentialStore(self.config).delete_all()
+        return ResultEnvelope.success({"cleared": cleared})
+
+
+def _credential_status(credentials):
+    if credentials is None:
+        return None
+    return {
+        "username": credentials.username,
+        "has_password": credentials.has_password,
+    }

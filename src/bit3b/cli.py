@@ -183,6 +183,37 @@ def auth_setup_bit101(
     _run(json, action)
 
 
+@auth_app.command("login-bit101")
+def auth_login_bit101(
+    username: str = typer.Option(..., "--username", "-u", help="BIT account/student id."),
+    password: str = typer.Option(
+        ...,
+        "--password",
+        "-p",
+        prompt=True,
+        hide_input=True,
+        help="BIT account password. Not stored unless --remember-password is used.",
+    ),
+    remember_password: bool = typer.Option(
+        False,
+        "--remember-password",
+        help="Store password in the OS keyring for future BIT101 refreshes.",
+    ),
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Log in to BIT101 and store only the resulting fake-cookie header."""
+
+    def action():
+        return AuthService(_config(config)).login_bit101(
+            username=username,
+            password=password,
+            remember_password=remember_password,
+        )
+
+    _run(json, action)
+
+
 @auth_app.command("login-lexue")
 def auth_login_lexue(
     username: str = typer.Option(..., "--username", "-u", help="BIT account/student id."),
@@ -220,6 +251,16 @@ def auth_refresh_lexue(config: ConfigPath = None, json: JsonFlag = False):
 
     def action():
         return AuthService(_config(config)).refresh_lexue()
+
+    _run(json, action)
+
+
+@auth_app.command("refresh-bit101")
+def auth_refresh_bit101(config: ConfigPath = None, json: JsonFlag = False):
+    """Refresh BIT101 fake-cookie using a password stored in the OS keyring."""
+
+    def action():
+        return AuthService(_config(config)).refresh_bit101()
 
     _run(json, action)
 
@@ -270,9 +311,31 @@ def credentials_setup_lexue(
     _run(json, action)
 
 
+@credentials_app.command("setup-bit101")
+def credentials_setup_bit101(
+    username: str = typer.Option(..., "--username", "-u", help="BIT account/student id."),
+    password: str = typer.Option(
+        ...,
+        "--password",
+        "-p",
+        prompt=True,
+        hide_input=True,
+        help="BIT account password. Stored in the OS keyring for BIT101 refresh.",
+    ),
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Save BIT101 username metadata and keyring password without logging in."""
+
+    def action():
+        return AuthService(_config(config)).credentials_setup_bit101(username=username, password=password)
+
+    _run(json, action)
+
+
 @credentials_app.command("clear")
 def credentials_clear(config: ConfigPath = None, json: JsonFlag = False):
-    """Remove saved Lexue credential metadata and keyring password."""
+    """Remove saved credential metadata and keyring passwords."""
 
     def action():
         return AuthService(_config(config)).credentials_clear()
