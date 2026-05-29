@@ -64,6 +64,20 @@ class AuthService:
             }
         )
 
+    def setup_bit101(self, fake_cookie: str) -> ResultEnvelope:
+        session = SessionStore.load(self.config)
+        session.set_header("fake-cookie", fake_cookie)
+        session.save()
+        return ResultEnvelope.success(
+            {
+                "authenticated": True,
+                "target": "bit101",
+                "session_file": str(self.config.session_file),
+                "stored_header": "fake-cookie",
+                "secret_printed": False,
+            }
+        )
+
     def login_lexue(self, username: str, password: str, *, remember_password: bool = False) -> ResultEnvelope:
         result = AuthServerLogin(self.config).login_lexue(username=username, password=password)
         session = SessionStore.load(self.config)

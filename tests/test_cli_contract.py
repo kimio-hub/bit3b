@@ -74,6 +74,25 @@ def test_auth_list_does_not_print_secret_values(tmp_path):
     assert "secret-value" not in result.stdout
 
 
+def test_setup_bit101_stores_fake_cookie_without_printing_secret(tmp_path):
+    config = tmp_path / "config.json"
+    config.write_text('{"data_dir": "' + str(tmp_path).replace("\\", "\\\\") + '"}', encoding="utf-8")
+
+    result = runner.invoke(
+        app,
+        ["auth", "setup-bit101", "--fake-cookie", "secret-value", "--config", str(config), "--json"],
+    )
+
+    assert result.exit_code == 0
+    assert '"target": "bit101"' in result.stdout
+    assert '"stored_header": "fake-cookie"' in result.stdout
+    assert "secret-value" not in result.stdout
+
+    list_result = runner.invoke(app, ["auth", "list", "--config", str(config), "--json"])
+    assert '"fake-cookie"' in list_result.stdout
+    assert "secret-value" not in list_result.stdout
+
+
 def test_login_lexue_accepts_username_option():
     result = runner.invoke(app, ["auth", "login-lexue", "--username", "u", "--help"])
 

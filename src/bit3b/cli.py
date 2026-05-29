@@ -163,6 +163,26 @@ def auth_import_cookie(
     _run(json, action)
 
 
+@auth_app.command("setup-bit101")
+def auth_setup_bit101(
+    fake_cookie: str = typer.Option(
+        ...,
+        "--fake-cookie",
+        prompt=True,
+        hide_input=True,
+        help="BIT101 fake-cookie request header value. Stored in the local session file.",
+    ),
+    config: ConfigPath = None,
+    json: JsonFlag = False,
+):
+    """Save the BIT101 fake-cookie header for read-only course catalog access."""
+
+    def action():
+        return AuthService(_config(config)).setup_bit101(fake_cookie=fake_cookie)
+
+    _run(json, action)
+
+
 @auth_app.command("login-lexue")
 def auth_login_lexue(
     username: str = typer.Option(..., "--username", "-u", help="BIT account/student id."),

@@ -1,6 +1,7 @@
 from bit3b.adapters.bit101 import Bit101Adapter
 from bit3b.adapters.bit101 import _has_header, _schedule_item, _unwrap_items
 from bit3b.config import AppConfig
+from bit3b.errors import Bit101AuthRequiredError
 from bit3b.session import SessionStore
 
 
@@ -29,6 +30,19 @@ def test_bit101_course_mapper_uses_id_name_and_teacher(tmp_path):
     assert course.name == "大学物理"
     assert course.teacher == "张老师"
     assert course.source == "bit101"
+
+
+def test_bit101_courses_requires_fake_cookie(tmp_path):
+    adapter = Bit101Adapter(AppConfig(path=tmp_path / "config.json", data_dir=tmp_path))
+
+    try:
+        adapter.courses()
+    except Bit101AuthRequiredError as exc:
+        assert exc.code == "BIT101_AUTH_REQUIRED"
+        assert "setup-bit101" in (exc.hint or "")
+        return
+
+    raise AssertionError("expected BIT101 auth error")
 
 
 def test_unwrap_items_prefers_data_wrapper():

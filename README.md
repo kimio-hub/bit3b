@@ -39,7 +39,7 @@ bit3b auth login-lexue --username STUDENT_ID --remember-password
 bit3b auth refresh-lexue
 bit3b credentials setup-lexue --username STUDENT_ID
 bit3b credentials status --json
-bit3b auth import-header fake-cookie "..."
+bit3b auth setup-bit101 --fake-cookie "..."
 bit3b auth import-header webvpn-cookie "..."
 bit3b auth import-cookie SESSION "..."
 bit3b schedule --term 2025-2026-1 --json
@@ -105,15 +105,21 @@ bit3b auth refresh-lexue --json
 
 ## WebVPN / BIT101 兜底
 
-部分 BIT101/WebVPN 只读接口仍支持手动导入请求头或 cookie：
+BIT101 的课程目录接口需要从 BIT101 网页请求里复制 `fake-cookie` 请求头：
 
 ```bash
-bit3b auth import-header fake-cookie "YOUR_BIT101_FAKE_COOKIE"
+bit3b auth setup-bit101 --fake-cookie "YOUR_BIT101_FAKE_COOKIE"
+bit3b courses --json
+```
+
+成绩和日历/课表订阅信息依赖 WebVPN cookie：
+
+```bash
 bit3b auth import-header webvpn-cookie "YOUR_COOKIE_VALUE"
 bit3b auth import-cookie SESSION "YOUR_COOKIE_VALUE"
 ```
 
-这些值会保存在 bit3b 本地会话文件中，只作为 HTTP 请求头用于只读请求。
+这些值会保存在 bit3b 本地会话文件中，只作为 HTTP 请求头用于只读请求。`auth list` 只会显示已保存的 header/cookie 名称，不会打印具体值。
 
 ## BITshare 往年题
 

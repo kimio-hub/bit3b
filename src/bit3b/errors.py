@@ -57,7 +57,7 @@ class Bit101AuthRequiredError(Bit3bError):
         super().__init__(
             "BIT101_AUTH_REQUIRED",
             "BIT101 rejected the request because fake-cookie is missing or expired.",
-            "Log in to BIT101, copy the fake-cookie request header, then run: python bit3b.py auth import-header fake-cookie \"VALUE\"",
+            "Log in to BIT101, copy the fake-cookie request header, then run: python bit3b.py auth setup-bit101 --fake-cookie \"VALUE\"",
         )
 
 

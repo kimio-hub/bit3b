@@ -15,6 +15,7 @@ class Bit101Adapter:
         self.client = BitHttpClient(config, base_url=config.bit101_base_url)
 
     def courses(self, *, search: str = "", order: str = "", page: int = 0) -> list[dict[str, Any]]:
+        self._require_fake_cookie()
         payload = self._get_json("/courses", params={"search": search, "order": order, "page": page})
         items = _unwrap_items(payload)
         if not isinstance(items, list):
@@ -51,6 +52,11 @@ class Bit101Adapter:
         session = SessionStore.load(self.config)
         if not _has_header(session, "webvpn-cookie"):
             raise WebvpnCookieRequiredError()
+
+    def _require_fake_cookie(self) -> None:
+        session = SessionStore.load(self.config)
+        if not _has_header(session, "fake-cookie"):
+            raise Bit101AuthRequiredError()
 
     def _get_json(self, path: str, *, params: Optional[dict[str, object]] = None) -> object:
         try:
